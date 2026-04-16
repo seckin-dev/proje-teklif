@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  password     String
+  name         String
+  avatar       String?
+  role         Role     @default(USER)
+  refreshToken String?  @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  proposals     Proposal[]
+  comments      Comment[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+model Proposal {
+  id          String         @id @default(cuid())
+  title       String
+  description String         @db.Text
+  content     String         @db.LongText
+  status      ProposalStatus @default(DRAFT)
+  priority    Priority       @default(MEDIUM)
+  budget      Decimal?       @db.Decimal(12, 2)
+  deadline    DateTime?
+  order       Int            @default(0)
+  authorId    String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  author      User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments    Comment[]
+  attachments Attachment[]
+  tags        TagOnProposal[]
+
+  @@index([authorId])
+  @@index([status])
+  @@map("proposals")
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  content    String   @db.Text
+  proposalId String
+  authorId   String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  proposal Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  author   User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([proposalId])
+  @@map("comments")
+}
+
+model Attachment {
+  id         String   @id @default(cuid())
+  filename   String
+  url        String
+  mimeType   String
+  size       Int
+  proposalId String
+  createdAt  DateTime @default(now())
+
+  proposal Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  @@index([proposalId])
+  @@map("attachments")
+}
+
+model Tag {
+  id        String          @id @default(cuid())
+  name      String          @unique
+  color     String          @default("#6366f1")
+  proposals TagOnProposal[]
+
+  @@map("tags")
+}
+
+model TagOnProposal {
+  proposalId String
+  tagId      String
+
+  proposal Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([proposalId, tagId])
+  @@map("tags_on_proposals")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  message   String   @db.Text
+  read      Boolean  @default(false)
+  userId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("notifications")
+}
+
+enum Role {
+  USER
+  ADMIN
+  MANAGER
+}
+
+enum ProposalStatus {
+  DRAFT
+  PENDING
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  REVISION
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
