@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { FileText, Columns3, Bell, User } from 'lucide-react';
+import { FileText, Columns3, Bell, User, Percent } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 const navItems = [
+  { href: '/iskonto', label: 'Iskonto', icon: Percent },
   { href: '/proposals', label: 'Teklifler', icon: FileText },
   { href: '/kanban', label: 'Kanban', icon: Columns3 },
   { href: '/notifications', label: 'Bildirimler', icon: Bell },
